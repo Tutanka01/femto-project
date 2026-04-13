@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+  <title>Femto — Quel instagrammer es-tu ?</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --bg:#070710;--s1:#0f0f1e;--s2:#16162a;--s3:#1e1e38;
+      --border:#28284a;--accent:#7c3aed;--accent2:#a78bfa;
+      --glow:rgba(124,58,237,.4);--text:#f0f0ff;--muted:#6868a0;
+      --font:'Inter',system-ui,sans-serif;
+      --c0:#10b981;--c1:#3b82f6;--c2:#7c3aed;--c3:#ef4444;
+    }
+    html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--text);overflow:hidden}
+
+    /* ─── Ambient ─────────────────────────────────────── */
+    .ambient{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+    .blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.25;animation:drift 20s ease-in-out infinite alternate}
+    .b1{width:600px;height:600px;background:#6d28d9;top:-200px;left:-150px;animation-delay:0s}
+    .b2{width:500px;height:500px;background:#1d4ed8;bottom:-150px;right:-100px;animation-delay:-7s}
+    .b3{width:350px;height:350px;background:#be185d;top:40%;left:40%;transform:translate(-50%,-50%);animation-delay:-14s}
+    @keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(50px,40px) scale(1.12)}}
+
+    /* ─── App ─────────────────────────────────────────── */
+    #app{width:100%;height:100%;position:relative;overflow:hidden}
+
+    /* ─── Progress ─────────────────────────────────────── */
+    #prog-wrap{position:fixed;top:0;left:0;right:0;z-index:50;height:3px;background:var(--border);display:none}
+    #prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .6s cubic-bezier(.4,0,.2,1);box-shadow:0 0 12px var(--glow)}
+    #step-lbl{position:fixed;top:1.1rem;right:1.4rem;z-index:50;font-size:.72rem;font-weight:700;color:var(--muted);letter-spacing:.06em;display:none}
+    #logo-c{position:fixed;top:.8rem;left:1.2rem;z-index:50;display:none;align-items:center;gap:.5rem;opacity:.55}
+    #logo-c img{height:26px;width:auto}
+    #logo-c span{font-size:.78rem;font-weight:800;color:var(--text)}
+
+    /* ─── Screens ──────────────────────────────────────── */
+    .scr{
+      position:absolute;inset:0;z-index:1;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      padding:1.5rem;overflow-y:auto;
+      opacity:0;pointer-events:none;transform:translateX(70px);
+      transition:opacity .4s cubic-bezier(.4,0,.2,1),transform .4s cubic-bezier(.4,0,.2,1)
+    }
+    .scr.active{opacity:1;pointer-events:all;transform:translateX(0)}
+    .scr.out{opacity:0;transform:translateX(-70px);transition:opacity .28s ease,transform .28s ease}
+
+    /* ─── Card container ───────────────────────────────── */
+    .qcard{
+      background:rgba(15,15,30,.88);border:1px solid var(--border);border-radius:24px;
+      padding:2.5rem 2.5rem 2rem;width:100%;max-width:600px;
+      backdrop-filter:blur(24px);
+      box-shadow:0 24px 80px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.04)
+    }
+    @media(max-width:540px){.qcard{padding:1.75rem 1.25rem 1.5rem;border-radius:20px;max-width:100%}}
+
+    .qlabel{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.14em;color:var(--accent2);margin-bottom:.55rem}
+    .qtitle{font-size:1.5rem;font-weight:800;line-height:1.2;margin-bottom:.35rem}
+    .qsub{font-size:.85rem;color:var(--muted);margin-bottom:1.75rem;line-height:1.5}
+    @media(max-width:540px){.qtitle{font-size:1.25rem}}
+
+    /* ─── Option cards ─────────────────────────────────── */
+    .opts{display:grid;gap:.65rem}
+    .opts.c2{grid-template-columns:1fr 1fr}
+    .opts.c3{grid-template-columns:repeat(3,1fr)}
+    .opts.c4{grid-template-columns:repeat(4,1fr)}
+    .opts.c5{grid-template-columns:repeat(5,1fr)}
+    @media(max-width:440px){
+      .opts.c4,.opts.c5{grid-template-columns:1fr 1fr}
+      .opts.c3{grid-template-columns:1fr 1fr}
+    }
+    .opt{
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      gap:.4rem;padding:.9rem .6rem;
+      background:var(--s2);border:2px solid var(--border);border-radius:14px;
+      cursor:pointer;transition:all .18s cubic-bezier(.4,0,.2,1);
+      user-select:none;text-align:center;position:relative;overflow:hidden
+    }
+    .opt::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(124,58,237,.12),transparent);opacity:0;transition:opacity .2s}
+    .opt:hover{border-color:rgba(167,139,250,.5);transform:translateY(-2px)}
+    .opt:hover::before{opacity:1}
+    .opt.sel{border-color:var(--accent);background:rgba(124,58,237,.18);box-shadow:0 0 0 3px rgba(124,58,237,.22),0 6px 20px rgba(124,58,237,.2)}
+    .opt.sel::before{opacity:1}
+    .opt-e{font-size:1.65rem;line-height:1;transition:transform .2s}
+    .opt:hover .opt-e,.opt.sel .opt-e{transform:scale(1.15)}
+    .opt-l{font-size:.8rem;font-weight:700;line-height:1.2}
+    .opt-s{font-size:.67rem;color:var(--muted);line-height:1.3}
+
+    /* ─── Section separator ────────────────────────────── */
+    .qsep{margin:1.5rem 0 1.25rem;height:1px;background:var(--border)}
+    .qsection-label{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:.75rem}
+
+    /* ─── Sliders ──────────────────────────────────────── */
+    .sliders{display:flex;flex-direction:column;gap:1.4rem}
+    .sl-item{}
+    .sl-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:.55rem}
+    .sl-title{font-size:.88rem;font-weight:600;display:flex;align-items:center;gap:.45rem}
+    .sl-val{font-size:.95rem;font-weight:800;color:var(--accent2);min-width:56px;text-align:right}
+    input[type=range]{
+      -webkit-appearance:none;appearance:none;width:100%;height:5px;
+      background:var(--border);border-radius:3px;outline:none;cursor:pointer
+    }
+    input[type=range]::-webkit-slider-thumb{
+      -webkit-appearance:none;appearance:none;
+      width:20px;height:20px;border-radius:50%;
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      box-shadow:0 0 10px var(--glow);cursor:pointer;transition:transform .15s
+    }
+    input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.25)}
+    .sl-hints{display:flex;justify-content:space-between;font-size:.65rem;color:var(--muted);margin-top:.3rem}
+
+    /* ─── Nav ─────────────────────────────────────────── */
+    .nav{display:flex;align-items:center;justify-content:space-between;margin-top:2rem}
+    .btn{display:inline-flex;align-items:center;gap:.5rem;padding:.72rem 1.6rem;
+      border:none;border-radius:50px;font-size:.9rem;font-weight:700;
+      cursor:pointer;transition:all .2s;font-family:inherit}
+    .btn-p{background:linear-gradient(135deg,var(--accent),#a855f7);color:#fff;
+      box-shadow:0 4px 18px var(--glow)}
+    .btn-p:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 28px var(--glow)}
+    .btn-p:disabled{opacity:.35;cursor:not-allowed}
+    .btn-g{background:transparent;color:var(--muted);border:1px solid var(--border);padding:.72rem 1.1rem}
+    .btn-g:hover{color:var(--text);border-color:var(--muted)}
+
+    /* ─── Intro ──────────────────────────────────────── */
+    #si{gap:0}
+    .i-logo{
+      width:84px;height:84px;border-radius:22px;
+      background:linear-gradient(135deg,var(--accent),#a855f7);
+      display:flex;align-items:center;justify-content:center;
+      font-size:2.8rem;margin-bottom:1.75rem;
+      box-shadow:0 12px 40px var(--glow)
+    }
+    .i-logo img{width:64px;height:64px;object-fit:contain;border-radius:14px}
+    .i-title{
+      font-size:clamp(2rem,5.5vw,2.8rem);font-weight:900;
+      text-align:center;line-height:1.05;
+      background:linear-gradient(135deg,#fff 0%,var(--accent2) 55%,#fff 100%);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+      margin-bottom:1rem
+    }
+    .i-sub{
+      text-align:center;color:var(--muted);font-size:.98rem;
+      max-width:360px;line-height:1.65;margin-bottom:2.25rem
+    }
+    .i-pills{display:flex;gap:.55rem;flex-wrap:wrap;justify-content:center;margin-bottom:2.5rem}
+    .pill{padding:.3rem .85rem;border-radius:20px;
+      background:rgba(124,58,237,.12);border:1px solid rgba(124,58,237,.25);
+      font-size:.76rem;font-weight:600;color:var(--accent2)}
+    .btn-start{
+      background:linear-gradient(135deg,var(--accent),#a855f7);
+      color:#fff;font-size:1.05rem;font-weight:800;
+      padding:1rem 2.75rem;border-radius:50px;border:none;
+      cursor:pointer;font-family:inherit;
+      box-shadow:0 8px 32px var(--glow);
+      transition:all .25s;letter-spacing:.02em
+    }
+    .btn-start:hover{transform:translateY(-3px) scale(1.04);box-shadow:0 16px 48px var(--glow)}
+
+    /* ─── Loading ─────────────────────────────────────── */
+    #sl-scr .loading-wrap{text-align:center}
+    .lring{width:68px;height:68px;margin:0 auto 1.5rem;
+      border:3px solid var(--border);border-top-color:var(--accent);
+      border-radius:50%;animation:spin .9s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .ltitle{font-size:1.4rem;font-weight:800;margin-bottom:.5rem}
+    .lsub{color:var(--muted);font-size:.9rem;margin-bottom:1.5rem}
+    .lsteps{display:flex;flex-direction:column;gap:.5rem}
+    .lstep{display:flex;align-items:center;gap:.7rem;font-size:.82rem;color:var(--muted);transition:color .3s}
+    .lstep.on{color:var(--accent2)}
+    .lstep-dot{width:7px;height:7px;border-radius:50%;background:var(--border);flex-shrink:0;transition:background .3s,box-shadow .3s}
+    .lstep.on .lstep-dot{background:var(--accent2);box-shadow:0 0 8px var(--accent2)}
+
+    /* ─── Result ──────────────────────────────────────── */
+    #sr{padding:5rem 1.5rem 2.5rem;justify-content:flex-start;overflow-y:auto}
+    .rcard{width:100%;max-width:520px;margin:0 auto;animation:pop .65s cubic-bezier(.2,1.4,.6,1) both}
+    @keyframes pop{from{opacity:0;transform:scale(.78) translateY(24px)}to{opacity:1;transform:scale(1) translateY(0)}}
+
+    .rhead{padding:2.25rem 2rem;text-align:center;border-radius:20px 20px 0 0;position:relative;overflow:hidden}
+    .rhead::after{content:'';position:absolute;inset:0;background:rgba(0,0,0,.25)}
+    .r-emoji{font-size:4rem;line-height:1;margin-bottom:.6rem;position:relative;z-index:1}
+    .r-archetype{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.14em;
+      opacity:.7;margin-bottom:.4rem;position:relative;z-index:1}
+    .r-name{font-size:2rem;font-weight:900;line-height:1;position:relative;z-index:1}
+    .r-class-badge{
+      display:inline-block;margin-top:.5rem;
+      padding:.25rem .8rem;border-radius:20px;font-size:.72rem;font-weight:700;
+      background:rgba(255,255,255,.15);position:relative;z-index:1
+    }
+
+    .rbody{
+      background:var(--s1);border:1px solid var(--border);
+      border-top:none;border-radius:0 0 20px 20px;padding:1.75rem
+    }
+    .r-desc{font-size:.93rem;line-height:1.68;color:#c0c0e0;margin-bottom:1.25rem}
+    .r-tags{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:1.5rem}
+    .r-tag{padding:.28rem .75rem;border-radius:20px;font-size:.72rem;font-weight:700}
+    .r-stat{
+      background:var(--s2);border-radius:10px;padding:.85rem 1rem;
+      font-size:.82rem;color:var(--accent2);margin-bottom:1.5rem;
+      line-height:1.5;border-left:3px solid var(--accent)
+    }
+
+    /* Prob bars */
+    .prob-title{font-size:.68rem;font-weight:700;text-transform:uppercase;
+      letter-spacing:.1em;color:var(--muted);margin-bottom:.75rem}
+    .prob-list{display:flex;flex-direction:column;gap:.6rem;margin-bottom:1.5rem}
+    .pb-item{}
+    .pb-row{display:flex;justify-content:space-between;font-size:.76rem;margin-bottom:.22rem}
+    .pb-name{color:var(--muted)}
+    .pb-pct{font-weight:700}
+    .pb-bg{height:7px;background:var(--s3);border-radius:4px;overflow:hidden}
+    .pb-fill{height:100%;border-radius:4px;width:0;transition:width .95s cubic-bezier(.4,0,.2,1)}
+
+    .r-actions{display:flex;gap:.7rem}
+    .btn-restart{
+      flex:1;padding:.75rem;border:2px solid var(--border);
+      border-radius:12px;background:transparent;color:var(--muted);
+      font-family:inherit;font-size:.87rem;font-weight:700;cursor:pointer;transition:all .2s
+    }
+    .btn-restart:hover{border-color:var(--accent2);color:var(--accent2)}
+
+    /* ─── Confetti ────────────────────────────────────── */
+    #cvs{position:fixed;inset:0;z-index:100;pointer-events:none}
+
+    /* ─── Scrollbar ───────────────────────────────────── */
+    ::-webkit-scrollbar{width:4px}
+    ::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+  </style>
+</head>
+<body>
+<div class="ambient"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+<div id="prog-wrap"><div id="prog-fill" style="width:0%"></div></div>
+<div id="step-lbl"></div>
+<div id="logo-c">
+  <img src="Logo.png" alt="Femto" onerror="this.style.display='none'"/>
+  <span>Femto</span>
+</div>
+<canvas id="cvs"></canvas>
+
+<div id="app">
+
+<!-- ── INTRO ─────────────────────────────────────────── -->
+<div class="scr active" id="si">
+  <div class="i-logo">
+    <img src="Logo.png" alt="Femto" onerror="this.parentElement.innerHTML='📊'"/>
+  </div>
+  <h1 class="i-title">Quel type<br>d'instagrammer es-tu ?</h1>
+  <p class="i-sub">10 questions rapides. Un modèle d'IA entraîné sur des milliers de profils. Découvre dans quelle catégorie tu te situes vraiment.</p>
+  <div class="i-pills">
+    <span class="pill">⚡ 2 minutes</span>
+    <span class="pill">🤖 Réseau de neurones</span>
+    <span class="pill">🎯 4 profils possibles</span>
+  </div>
+  <button class="btn-start" onclick="start()">Découvrir mon profil →</button>
+</div>
+
+<!-- ── STEP 1 — Qui es-tu ? ──────────────────────────── -->
+<div class="scr" id="s1">
+  <div class="qcard">
+    <div class="qlabel">Étape 1 sur 4</div>
+    <h2 class="qtitle">Commençons par toi</h2>
+    <p class="qsub">Ces deux infos influencent fortement comment les gens utilisent Instagram.</p>
+
+    <div class="qsection-label">Quel est ton groupe d'âge ?</div>
+    <div class="opts c5" id="o-age_group">
+      <div class="opt" data-f="age_group" data-v="Teen" onclick="pick(this)">
+        <div class="opt-e">🧒</div><div class="opt-l">Ado</div><div class="opt-s">−18 ans</div>
+      </div>
+      <div class="opt" data-f="age_group" data-v="Young" onclick="pick(this)">
+        <div class="opt-e">🧑</div><div class="opt-l">Jeune</div><div class="opt-s">18–30</div>
+      </div>
+      <div class="opt" data-f="age_group" data-v="Adult" onclick="pick(this)">
+        <div class="opt-e">👤</div><div class="opt-l">Adulte</div><div class="opt-s">30–45</div>
+      </div>
+      <div class="opt" data-f="age_group" data-v="Middle" onclick="pick(this)">
+        <div class="opt-e">🧓</div><div class="opt-l">Mûr</div><div class="opt-s">45–55</div>
+      </div>
+      <div class="opt" data-f="age_group" data-v="Senior" onclick="pick(this)">
+        <div class="opt-e">👴</div><div class="opt-l">Senior</div><div class="opt-s">55+</div>
+      </div>
+    </div>
+
+    <div class="qsep"></div>
+    <div class="qsection-label">Comment tu te positionnes sur Instagram ?</div>
+    <div class="opts c2" id="o-usage_level">
+      <div class="opt" data-f="usage_level" data-v="Casual" onclick="pick(this)">
+        <div class="opt-e">😌</div><div class="opt-l">Casual</div><div class="opt-s">J'y vais quand j'y pense</div>
+      </div>
+      <div class="opt" data-f="usage_level" data-v="Regular" onclick="pick(this)">
+        <div class="opt-e">📱</div><div class="opt-l">Régulier</div><div class="opt-s">C'est dans ma routine</div>
+      </div>
+      <div class="opt" data-f="usage_level" data-v="Active" onclick="pick(this)">
+        <div class="opt-e">🔥</div><div class="opt-l">Actif</div><div class="opt-s">Je suis souvent dessus</div>
+      </div>
+      <div class="opt" data-f="usage_level" data-v="Power User" onclick="pick(this)">
+        <div class="opt-e">🤳</div><div class="opt-l">Power User</div><div class="opt-s">Quasi en permanence</div>
+      </div>
+    </div>
+
+    <div class="nav">
+      <button class="btn btn-g" onclick="back()">← Retour</button>
+      <button class="btn btn-p" id="n1" disabled onclick="next()">Suivant →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── STEP 2 — Temps & fréquence ────────────────────── -->
+<div class="scr" id="s2">
+  <div class="qcard">
+    <div class="qlabel">Étape 2 sur 4</div>
+    <h2 class="qtitle">Ton temps sur Instagram</h2>
+    <p class="qsub">En moyenne, sur une journée normale — pas la pire, pas la meilleure.</p>
+
+    <div class="sliders">
+      <div class="sl-item">
+        <div class="sl-row">
+          <span class="sl-title">📱 Minutes par jour au total</span>
+          <span class="sl-val" id="v-daily">60 min</span>
+        </div>
+        <input type="range" id="r-daily" min="0" max="300" step="5" value="60"
+          oninput="slv('daily_active_minutes_instagram',+this.value,'min')"/>
+        <div class="sl-hints"><span>Jamais</span><span>1 h</span><span>2 h</span><span>3 h</span><span>5 h+</span></div>
+      </div>
+    </div>
+
+    <div class="qsep"></div>
+    <div class="qsection-label">Combien de fois tu ouvres l'app ?</div>
+    <div class="opts c4" id="o-sessions">
+      <div class="opt" data-f="sessions_per_day" data-v="1.5" onclick="pick(this)">
+        <div class="opt-e">😴</div><div class="opt-l">1–2×</div><div class="opt-s">Je résiste bien</div>
+      </div>
+      <div class="opt" data-f="sessions_per_day" data-v="4" onclick="pick(this)">
+        <div class="opt-e">😊</div><div class="opt-l">3–5×</div><div class="opt-s">Quelques fois</div>
+      </div>
+      <div class="opt" data-f="sessions_per_day" data-v="9" onclick="pick(this)">
+        <div class="opt-e">📲</div><div class="opt-l">6–12×</div><div class="opt-s">Assez souvent</div>
+      </div>
+      <div class="opt" data-f="sessions_per_day" data-v="18" onclick="pick(this)">
+        <div class="opt-e">⚡</div><div class="opt-l">12×+</div><div class="opt-s">Réflexe automatique</div>
+      </div>
+    </div>
+
+    <div class="nav">
+      <button class="btn btn-g" onclick="back()">← Retour</button>
+      <button class="btn btn-p" id="n2" disabled onclick="next()">Suivant →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── STEP 3 — Contenu ───────────────────────────────── -->
+<div class="scr" id="s3">
+  <div class="qcard">
+    <div class="qlabel">Étape 3 sur 4</div>
+    <h2 class="qtitle">Ton rapport au contenu</h2>
+    <p class="qsub">Ce que tu consommes et comment tu te comportes sur la plateforme.</p>
+
+    <div class="qsection-label">Ton format préféré sur Instagram ?</div>
+    <div class="opts c3" id="o-content_type_preference">
+      <div class="opt" data-f="content_type_preference" data-v="Photos" onclick="pick(this)">
+        <div class="opt-e">📷</div><div class="opt-l">Photos</div>
+      </div>
+      <div class="opt" data-f="content_type_preference" data-v="Videos" onclick="pick(this)">
+        <div class="opt-e">🎬</div><div class="opt-l">Vidéos</div>
+      </div>
+      <div class="opt" data-f="content_type_preference" data-v="Stories" onclick="pick(this)">
+        <div class="opt-e">⭕</div><div class="opt-l">Stories</div>
+      </div>
+      <div class="opt" data-f="content_type_preference" data-v="Reels" onclick="pick(this)">
+        <div class="opt-e">🎭</div><div class="opt-l">Reels</div>
+      </div>
+      <div class="opt" data-f="content_type_preference" data-v="Live" onclick="pick(this)">
+        <div class="opt-e">🔴</div><div class="opt-l">Live</div>
+      </div>
+      <div class="opt" data-f="content_type_preference" data-v="Mixed" onclick="pick(this)">
+        <div class="opt-e">✨</div><div class="opt-l">Tout à la fois</div>
+      </div>
+    </div>
+
+    <div class="qsep"></div>
+    <div class="qsection-label">Les Reels, c'est quoi pour toi ?</div>
+    <div class="opts c2" id="o-reels_watch_segment">
+      <div class="opt" data-f="reels_watch_segment" data-v="Light Viewer" onclick="pick(this)">
+        <div class="opt-e">😴</div><div class="opt-l">Je zappe vite</div><div class="opt-s">Ça m'intéresse peu</div>
+      </div>
+      <div class="opt" data-f="reels_watch_segment" data-v="Moderate Viewer" onclick="pick(this)">
+        <div class="opt-e">😄</div><div class="opt-l">J'en regarde</div><div class="opt-s">De temps en temps</div>
+      </div>
+      <div class="opt" data-f="reels_watch_segment" data-v="Heavy Viewer" onclick="pick(this)">
+        <div class="opt-e">😍</div><div class="opt-l">J'adore ça</div><div class="opt-s">Je scroll souvent</div>
+      </div>
+      <div class="opt" data-f="reels_watch_segment" data-v="Binge Watcher" onclick="pick(this)">
+        <div class="opt-e">🤯</div><div class="opt-l">Je peux pas m'arrêter</div><div class="opt-s">Scroll infini</div>
+      </div>
+    </div>
+
+    <div class="qsep"></div>
+    <div class="sliders">
+      <div class="sl-item">
+        <div class="sl-row">
+          <span class="sl-title">🎬 Minutes sur Reels / jour</span>
+          <span class="sl-val" id="v-reels">20 min</span>
+        </div>
+        <input type="range" id="r-reels" min="0" max="180" step="5" value="20"
+          oninput="slv('time_on_reels_per_day',+this.value,'min')"/>
+        <div class="sl-hints"><span>0</span><span>30</span><span>1h</span><span>2h</span><span>3h</span></div>
+      </div>
+    </div>
+
+    <div class="nav">
+      <button class="btn btn-g" onclick="back()">← Retour</button>
+      <button class="btn btn-p" id="n3" disabled onclick="next()">Suivant →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── STEP 4 — Interactions ──────────────────────────── -->
+<div class="scr" id="s4">
+  <div class="qcard">
+    <div class="qlabel">Étape 4 sur 4 — Dernière ligne droite !</div>
+    <h2 class="qtitle">Ta vie sociale sur Instagram</h2>
+    <p class="qsub">Tes actions concrètes sur la plateforme, jour après jour.</p>
+
+    <div class="sliders">
+      <div class="sl-item">
+        <div class="sl-row">
+          <span class="sl-title">⭕ Stories regardées / jour</span>
+          <span class="sl-val" id="v-stories">10</span>
+        </div>
+        <input type="range" id="r-stories" min="0" max="100" step="1" value="10"
+          oninput="slv('stories_viewed_per_day',+this.value,'')"/>
+        <div class="sl-hints"><span>Aucune</span><span>10</span><span>30</span><span>60</span><span>100+</span></div>
+      </div>
+
+      <div class="sl-item">
+        <div class="sl-row">
+          <span class="sl-title">❤️ Likes laissés / jour</span>
+          <span class="sl-val" id="v-likes">20</span>
+        </div>
+        <input type="range" id="r-likes" min="0" max="150" step="5" value="20"
+          oninput="slv('likes_given_per_day',+this.value,'')"/>
+        <div class="sl-hints"><span>0</span><span>25</span><span>50</span><span>100</span><span>150+</span></div>
+      </div>
+
+      <div class="sl-item">
+        <div class="sl-row">
+          <span class="sl-title">✍️ Posts créés / semaine</span>
+          <span class="sl-val" id="v-posts">2</span>
+        </div>
+        <input type="range" id="r-posts" min="0" max="21" step="1" value="2"
+          oninput="slv('posts_created_per_week',+this.value,'')"/>
+        <div class="sl-hints"><span>Jamais</span><span>1/sem</span><span>1/jour</span><span>3/jour</span></div>
+      </div>
+    </div>
+
+    <div class="nav">
+      <button class="btn btn-g" onclick="back()">← Retour</button>
+      <button class="btn btn-p" onclick="submit()">🔮 Révéler mon profil !</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── LOADING ─────────────────────────────────────────── -->
+<div class="scr" id="sl-scr">
+  <div class="loading-wrap">
+    <div class="lring"></div>
+    <div class="ltitle">Analyse en cours…</div>
+    <div class="lsub">Le réseau de neurones traite ton profil</div>
+    <div class="lsteps">
+      <div class="lstep" id="ls0"><div class="lstep-dot"></div>Normalisation des données</div>
+      <div class="lstep" id="ls1"><div class="lstep-dot"></div>Passage en couches cachées</div>
+      <div class="lstep" id="ls2"><div class="lstep-dot"></div>Softmax sur 4 classes</div>
+      <div class="lstep" id="ls3"><div class="lstep-dot"></div>Génération du profil</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── RESULT ──────────────────────────────────────────── -->
+<div class="scr" id="sr">
+  <div class="rcard">
+    <div class="rhead" id="rhead">
+      <div class="r-emoji" id="r-emoji">🎯</div>
+      <div class="r-archetype">Ton profil Instagram</div>
+      <div class="r-name" id="r-name">—</div>
+      <div class="r-class-badge" id="r-badge">—</div>
+    </div>
+    <div class="rbody">
+      <p class="r-desc" id="r-desc"></p>
+      <div class="r-tags" id="r-tags"></div>
+      <div class="r-stat" id="r-stat"></div>
+
+      <div class="prob-title">Probabilités par segment</div>
+      <div class="prob-list" id="probs"></div>
+
+      <div class="r-actions">
+        <button class="btn-restart" onclick="restart()">🔄 Refaire le quiz</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- #app -->
+
+<script>
+// ─────────────────────────────────────────────────────────
+// Constants
+// ─────────────────────────────────────────────────────────
+const API = '/api';
+const STEPS = 4;
+
+const PERSONAS = {
+  '0': {
+    name:   "L'Observateur Passif",
+    emoji:  '👀',
+    color:  '#10b981',
+    grad:   'linear-gradient(135deg,#064e3b,#065f46)',
+    text:   '#6ee7b7',
+    tagBg:  'rgba(16,185,129,.15)',
+    desc:   "Tu es présent sur Instagram, mais tu restes en retrait. Tu observes, tu consultes de temps en temps, mais la plateforme ne dicte pas ton quotidien. Ça se respecte — et ça se fait rare !",
+    tags:   ['Discret','Indépendant','Observateur'],
+    stat:   '✦ Seulement ~15% des utilisateurs partagent ton profil. La vraie rareté, c\'est toi.',
+  },
+  '1': {
+    name:   'Le Scrolleur Casual',
+    emoji:  '😌',
+    color:  '#3b82f6',
+    grad:   'linear-gradient(135deg,#1e3a5f,#1d4ed8)',
+    text:   '#93c5fd',
+    tagBg:  'rgba(59,130,246,.15)',
+    desc:   "Tu utilises Instagram à ton rythme, sans pression. Quelques scrolls le matin, quelques stories le soir. Tu profites de la plateforme sans en être prisonnier — l'équilibre parfait entre connecté et libre.",
+    tags:   ['Léger','Spontané','Équilibré'],
+    stat:   '✦ ~25% des instagrammers partagent ton approche. Connecté sans excès !',
+  },
+  '2': {
+    name:   "L'Utilisateur Régulier",
+    emoji:  '📱',
+    color:  '#7c3aed',
+    grad:   'linear-gradient(135deg,#2e1065,#4c1d95)',
+    text:   '#c4b5fd',
+    tagBg:  'rgba(124,58,237,.15)',
+    desc:   "Instagram fait partie intégrante de ton quotidien. Tu scrolles, tu likes, tu regardes des stories et des reels avec une régularité bien installée. Tu es l'utilisateur type — celui pour qui la plateforme a été pensée.",
+    tags:   ['Régulier','Connecté','Actif'],
+    stat:   '✦ Le groupe le plus représentatif — ~45% des utilisateurs ! Tu es dans la norme.',
+  },
+  '3': {
+    name:   'Le Power User',
+    emoji:  '🔥',
+    color:  '#ef4444',
+    grad:   'linear-gradient(135deg,#450a0a,#991b1b)',
+    text:   '#fca5a5',
+    tagBg:  'rgba(239,68,68,.15)',
+    desc:   "Instagram, c'est ton terrain de jeu et ton outil quotidien. Tu consommes massivement, tu crées du contenu, tu interagis sans relâche. La frontière entre ta vie réelle et ton feed est parfois floue… et c'est tout un art.",
+    tags:   ['Hyper-actif','Créateur','Influenceur'],
+    stat:   '✦ Top 15% des utilisateurs les plus engagés. Tu maîtrises la plateforme.',
+  },
+};
+
+const CLASS_LABELS = {
+  '0': 'Passive User',
+  '1': 'Casual User',
+  '2': 'Regular User',
+  '3': 'Power User',
+};
+
+// ─────────────────────────────────────────────────────────
+// State
+// ─────────────────────────────────────────────────────────
+let step = 0;
+const ans = {
+  age_group: null,
+  usage_level: null,
+  daily_active_minutes_instagram: 60,
+  sessions_per_day: null,
+  content_type_preference: null,
+  reels_watch_segment: null,
+  time_on_reels_per_day: 20,
+  stories_viewed_per_day: 10,
+  likes_given_per_day: 20,
+  posts_created_per_week: 2,
+};
+
+// ─────────────────────────────────────────────────────────
+// Navigation
+// ─────────────────────────────────────────────────────────
+function start() {
+  document.getElementById('prog-wrap').style.display = 'block';
+  document.getElementById('step-lbl').style.display = 'block';
+  document.getElementById('logo-c').style.display = 'flex';
+  goTo(1);
+}
+
+function next()  { goTo(step + 1); }
+function back()  { step <= 1 ? goTo('i') : goTo(step - 1); }
+
+function goTo(n) {
+  const cur = document.querySelector('.scr.active');
+  if (cur) { cur.classList.add('out'); setTimeout(()=>cur.classList.remove('out','active'),300); }
+  setTimeout(() => {
+    const id = n === 'i' ? 'si' : (n === 'l' ? 'sl-scr' : (n === 'r' ? 'sr' : `s${n}`));
+    const el = document.getElementById(id);
+    if (el) el.classList.add('active');
+  }, 80);
+  if (typeof n === 'number') {
+    step = n;
+    const pct = Math.round(n / STEPS * 100);
+    document.getElementById('prog-fill').style.width = pct + '%';
+    document.getElementById('step-lbl').textContent = `${n} / ${STEPS}`;
+    if (n === 'i') {
+      document.getElementById('prog-wrap').style.display = 'none';
+      document.getElementById('step-lbl').style.display = 'none';
+    }
+    checkValidity();
+  }
+}
+
+// ─────────────────────────────────────────────────────────
+// Options
+// ─────────────────────────────────────────────────────────
+function pick(el) {
+  const f = el.dataset.f, v = el.dataset.v;
+  ans[f] = f === 'sessions_per_day' ? parseFloat(v) : v;
+  el.closest('.opts').querySelectorAll('.opt').forEach(o => o.classList.remove('sel'));
+  el.classList.add('sel');
+  checkValidity();
+}
+
+function checkValidity() {
+  const v = {
+    1: () => ans.age_group && ans.usage_level,
+    2: () => ans.sessions_per_day !== null,
+    3: () => ans.content_type_preference && ans.reels_watch_segment,
+  };
+  for (const [s, fn] of Object.entries(v)) {
+    const btn = document.getElementById(`n${s}`);
+    if (btn) btn.disabled = !fn();
+  }
+}
+
+// ─────────────────────────────────────────────────────────
+// Sliders
+// ─────────────────────────────────────────────────────────
+function slv(field, val, unit) {
+  ans[field] = val;
+  const display = unit === 'min' ? `${val} min` : String(val);
+  const key = {'daily_active_minutes_instagram':'daily','time_on_reels_per_day':'reels',
+                'stories_viewed_per_day':'stories','likes_given_per_day':'likes','posts_created_per_week':'posts'}[field];
+  if (key) { const el=document.getElementById(`v-${key}`); if(el) el.textContent=display; }
+}
+
+// ─────────────────────────────────────────────────────────
+// Submit
+// ─────────────────────────────────────────────────────────
+async function submit() {
+  // Fill any null card answers with safe defaults
+  if (!ans.age_group)               ans.age_group = 'Adult';
+  if (!ans.usage_level)             ans.usage_level = 'Regular';
+  if (!ans.sessions_per_day)        ans.sessions_per_day = 4;
+  if (!ans.content_type_preference) ans.content_type_preference = 'Mixed';
+  if (!ans.reels_watch_segment)     ans.reels_watch_segment = 'Moderate Viewer';
+
+  document.getElementById('prog-fill').style.width = '100%';
+  document.getElementById('step-lbl').textContent = 'Analyse…';
+  goTo('l');
+
+  // Animate loading steps
+  for (let i = 0; i < 4; i++) {
+    await sleep(450);
+    document.getElementById(`ls${i}`).classList.add('on');
+  }
+
+  try {
+    const r = await fetch(`${API}/predict/quick`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(ans),
+    });
+    if (!r.ok) { const e = await r.json().catch(()=>({detail:r.statusText})); throw new Error(e.detail||r.statusText); }
+    const data = await r.json();
+    await sleep(500);
+    showResult(data);
+  } catch(e) {
+    console.error(e);
+    showError(e.message);
+  }
+}
+
+// ─────────────────────────────────────────────────────────
+// Result
+// ─────────────────────────────────────────────────────────
+function showResult(data) {
+  const cls  = String(data.predicted_class);
+  const p    = PERSONAS[cls] || PERSONAS['2'];
+  const probs = data.probabilities;
+
+  // Header
+  const head = document.getElementById('rhead');
+  head.style.background = p.grad;
+  document.getElementById('r-emoji').textContent = p.emoji;
+  document.getElementById('r-name').textContent  = p.name;
+  document.getElementById('r-name').style.color  = p.text;
+  const badge = document.getElementById('r-badge');
+  badge.textContent = CLASS_LABELS[cls] || cls;
+  badge.style.color = p.text;
+
+  document.getElementById('r-desc').textContent = p.desc;
+
+  // Tags
+  const tagsEl = document.getElementById('r-tags');
+  tagsEl.innerHTML = '';
+  for (const t of p.tags) {
+    const s = document.createElement('span');
+    s.className = 'r-tag';
+    s.style.background = p.tagBg;
+    s.style.color = p.text;
+    s.textContent = t;
+    tagsEl.appendChild(s);
+  }
+  // Confidence tag
+  const conf = document.createElement('span');
+  conf.className = 'r-tag';
+  conf.style.background = 'rgba(255,255,255,.06)';
+  conf.style.color = '#7070a0';
+  conf.textContent = `${(data.confidence*100).toFixed(0)}% de confiance`;
+  tagsEl.appendChild(conf);
+
+  document.getElementById('r-stat').textContent = p.stat;
+
+  // Probability bars
+  const probsEl = document.getElementById('probs');
+  probsEl.innerHTML = '';
+  const sorted = Object.entries(probs).sort((a,b) => b[1]-a[1]);
+  const topCls = sorted[0][0];
+
+  for (const [c, prob] of sorted) {
+    const pct  = (prob * 100).toFixed(1);
+    const isTop = c === cls;
+    const pp = PERSONAS[c];
+    const item = document.createElement('div');
+    item.className = 'pb-item';
+    item.innerHTML = `
+      <div class="pb-row">
+        <span class="pb-name">${CLASS_LABELS[c] || c}</span>
+        <span class="pb-pct" style="color:${isTop ? p.color : '#5050a0'}">${pct}%</span>
+      </div>
+      <div class="pb-bg">
+        <div class="pb-fill" data-w="${pct}"
+          style="background:${isTop ? `linear-gradient(90deg,${p.color},${p.text})` : '#2a2a4a'}"></div>
+      </div>`;
+    probsEl.appendChild(item);
+  }
+
+  goTo('r');
+  document.getElementById('step-lbl').textContent = 'Résultat';
+
+  // Animate bars
+  setTimeout(() => {
+    document.querySelectorAll('.pb-fill').forEach(b => { b.style.width = b.dataset.w + '%'; });
+  }, 450);
+
+  if (data.confidence > 0.55) setTimeout(() => confetti(p.color, p.text), 550);
+}
+
+function showError(msg) {
+  goTo('r');
+  document.getElementById('rhead').style.background = 'linear-gradient(135deg,#450a0a,#991b1b)';
+  document.getElementById('r-emoji').textContent = '⚠️';
+  document.getElementById('r-name').textContent = 'Erreur de connexion';
+  document.getElementById('r-name').style.color = '#fca5a5';
+  document.getElementById('r-badge').textContent = 'Erreur';
+  document.getElementById('r-desc').textContent = msg + ' — Vérifiez que le backend est bien démarré.';
+  document.getElementById('r-tags').innerHTML = '';
+  document.getElementById('r-stat').textContent = '';
+  document.getElementById('probs').innerHTML = '';
+}
+
+// ─────────────────────────────────────────────────────────
+// Restart
+// ─────────────────────────────────────────────────────────
+function restart() {
+  Object.keys(ans).forEach(k => {
+    ans[k] = typeof ans[k] === 'number' ? ({
+      daily_active_minutes_instagram:60, sessions_per_day:null,
+      time_on_reels_per_day:20, stories_viewed_per_day:10,
+      likes_given_per_day:20, posts_created_per_week:2,
+    }[k] ?? null) : null;
+  });
+  // Reset sliders
+  const sliders = [
+    ['r-daily','v-daily',60,'min','daily_active_minutes_instagram'],
+    ['r-reels','v-reels',20,'min','time_on_reels_per_day'],
+    ['r-stories','v-stories',10,'','stories_viewed_per_day'],
+    ['r-likes','v-likes',20,'','likes_given_per_day'],
+    ['r-posts','v-posts',2,'','posts_created_per_week'],
+  ];
+  for (const [rid,vid,val,unit,field] of sliders) {
+    const el=document.getElementById(rid); if(el) el.value=val;
+    slv(field,val,unit);
+  }
+  // Reset cards
+  document.querySelectorAll('.opt.sel').forEach(o=>o.classList.remove('sel'));
+  // Reset loading steps
+  document.querySelectorAll('.lstep.on').forEach(l=>l.classList.remove('on'));
+
+  start();
+}
+
+// ─────────────────────────────────────────────────────────
+// Confetti
+// ─────────────────────────────────────────────────────────
+function confetti(color1, color2) {
+  const c = document.getElementById('cvs');
+  const ctx = c.getContext('2d');
+  c.width = window.innerWidth; c.height = window.innerHeight;
+  const colors = [color1, color2, '#f0f0ff', '#fbbf24', '#818cf8'];
+  const pts = Array.from({length:90}, () => ({
+    x: Math.random()*c.width, y:-12,
+    w: Math.random()*10+4, h: Math.random()*5+3,
+    col: colors[Math.floor(Math.random()*colors.length)],
+    vx:(Math.random()-.5)*5, vy:Math.random()*4+2,
+    rot:Math.random()*360, vr:(Math.random()-.5)*9, a:1,
+  }));
+  let f=0;
+  const draw=()=>{
+    ctx.clearRect(0,0,c.width,c.height);
+    let alive=false;
+    for (const p of pts) {
+      p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr;
+      if (f>80) p.a-=.014;
+      if (p.y<c.height+20) alive=true;
+      ctx.save();
+      ctx.globalAlpha=Math.max(0,p.a);
+      ctx.translate(p.x,p.y);
+      ctx.rotate(p.rot*Math.PI/180);
+      ctx.fillStyle=p.col;
+      ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+      ctx.restore();
+    }
+    f++;
+    if (alive&&f<220) requestAnimationFrame(draw);
+    else ctx.clearRect(0,0,c.width,c.height);
+  };
+  draw();
+}
+
+// ─────────────────────────────────────────────────────────
+// Utils
+// ─────────────────────────────────────────────────────────
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+window.addEventListener('resize',()=>{ const c=document.getElementById('cvs'); c.width=window.innerWidth; c.height=window.innerHeight; });
+</script>
+</body>
+</html>
